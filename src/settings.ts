@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { PRO_UI } from './pro';
 import type ParallelParagraphReaderPlugin from './main';
 import { validAlignment, type Alignment } from './reader';
@@ -38,7 +38,7 @@ export class ReaderSettingTab extends PluginSettingTab {
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
 			{ name: 'Reading pane', desc: 'Choose two notes from the command palette. Use Reload notes after a source edit. Notes are read as plain text.' },
-			...(this.reader.pro ? sponsorsSettingItems(this.reader.pro, PRO_UI) : []),
+			{ name: 'Pro catalog value', visible: () => !this.reader.pro || proNoticeKind(this.reader.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'parallel-paragraph-reader', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.reader.pro ? sponsorsSettingItems(this.reader.pro, PRO_UI) : []),
 			{ name: 'Clear saved pairs', desc: 'Remove saved alignment maps and row positions from this vault.', render: (setting) => { setting.addButton((b) => b.setButtonText('Clear saved pairs').onClick(async () => { this.reader.settings.pairs = {}; await this.reader.saveSettings(); for (const v of this.reader.views) await v.reload(); })); } },
 		];
 	}
