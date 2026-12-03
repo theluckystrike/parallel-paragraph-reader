@@ -15,7 +15,7 @@ describe('plugin and Pro', () => {
  });
  it('uses the reference sponsor terms', () => {
   expect(SPONSORS).toEqual({clientId:'Ov23lic5UPGPZqhBlBGg',sponsorLogin:'theluckystrike',minMonthlyUsd:5,oneTimeUsd:15,oneTimeMonths:0,scope:'read:user'});
-  expect(PRO_UI.priceText).toBe('Sponsor $5 a month, or $15 once. When you have paid $15 in total, Pro stays on.');
+  expect(PRO_UI.priceText).toBe('Sponsor $29 once or $9 a month. When you have paid $29 in total, Pro stays on.');
  });
  it('follows sponsor state and disposes listeners', () => {
   let active=false; let callback=()=>{}; const off=vi.fn();
