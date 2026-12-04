@@ -39,7 +39,24 @@ export class ReaderSettingTab extends PluginSettingTab {
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
 			{ name: 'Reading pane', desc: 'Choose two notes from the command palette. Use Reload notes after a source edit. Notes are read as plain text.' },
-			{ name: 'Pro catalog value', visible: () => !this.reader.pro || proNoticeKind(this.reader.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'parallel-paragraph-reader', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.reader.pro ? sponsorsSettingItems(this.reader.pro, PRO_UI) : []),
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.reader.pro || proNoticeKind(this.reader.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'parallel-paragraph-reader',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Save manual paragraph alignment maps per note pair, including empty cells for unmatched passages.',
+							'Remember and restore your last selected row across up to 50 note pairs.',
+							'Reset saved maps anytime with automatic detection when source prose changes.',
+						],
+					});
+				},
+			},
+			...(this.reader.pro ? sponsorsSettingItems(this.reader.pro, PRO_UI) : []),
 			{ name: 'Clear saved pairs', desc: 'Remove saved alignment maps and row positions from this vault.', render: (setting) => { setting.addButton((b) => b.setButtonText('Clear saved pairs').onClick(async () => { this.reader.settings.pairs = {}; await this.reader.saveSettings(); for (const v of this.reader.views) await v.reload(); })); } },
 		];
 	}
