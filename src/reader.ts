@@ -7,6 +7,7 @@ export const SIZE_MESSAGE = 'Size limit: use notes with at most 100 prose blocks
 
 /** Prose lines retain their zero-based source line. Unsupported blocks end at a blank line. */
 export function extractProse(source: string): Paragraph[] {
+	if (typeof source !== 'string' || !source) return [];
 	const lines = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
 	const blocks: Paragraph[] = [];
 	let start = 0;
@@ -53,6 +54,7 @@ export function pairInOrder(left: Paragraph[], right: Paragraph[]): Alignment {
 
 /** A map uses each paragraph once, in source order, with an optional empty cell. */
 export function validAlignment(value: unknown, leftCount: number, rightCount: number): value is Alignment {
+	if (!Number.isInteger(leftCount) || !Number.isInteger(rightCount) || leftCount < 0 || rightCount < 0) return false;
 	if (!Array.isArray(value) || value.length > leftCount + rightCount) return false;
 	let l = 0;
 	let r = 0;
@@ -65,8 +67,10 @@ export function validAlignment(value: unknown, leftCount: number, rightCount: nu
 }
 
 export function parseAlignment(text: string, leftCount: number, rightCount: number): Alignment | null {
+	if (typeof text !== 'string') return null;
 	const value: Alignment = [];
-	for (const s of text.trim().split('\n').filter((v) => v.trim())) {
+	const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+	for (const s of normalized.split('\n').filter((v) => v.trim())) {
 		const m = s.match(/^\s*(\d+|-)\s*,\s*(\d+|-)\s*$/);
 		if (!m) return null;
 		value.push([m[1] === '-' ? null : Number(m[1]) - 1, m[2] === '-' ? null : Number(m[2]) - 1]);
@@ -78,12 +82,20 @@ export function alignmentText(map: Alignment): string {
 	return map.map(([l, r]) => `${l === null ? '-' : l + 1},${r === null ? '-' : r + 1}`).join('\n');
 }
 
-export function layoutForWidth(width: number): 'stacked' | 'columns' { return width < 600 ? 'stacked' : 'columns'; }
+export function layoutForWidth(width: number): 'stacked' | 'columns' {
+	return Number.isNaN(width) || width < 600 ? 'stacked' : 'columns';
+}
+
+export function normalizeVaultPath(path: unknown): string {
+	return typeof path === 'string' ? path.replace(/\\/g, '/') : '';
+}
 
 export function buildReading(leftText: string, rightText: string): { rows: ReadingRow[]; error: string | null } {
-	if (leftText.length > SOURCE_LIMIT || rightText.length > SOURCE_LIMIT) return { rows: [], error: SIZE_MESSAGE };
-	const l = extractProse(leftText);
-	const r = extractProse(rightText);
+	const leftSafe = typeof leftText === 'string' ? leftText : '';
+	const rightSafe = typeof rightText === 'string' ? rightText : '';
+	if (leftSafe.length > SOURCE_LIMIT || rightSafe.length > SOURCE_LIMIT) return { rows: [], error: SIZE_MESSAGE };
+	const l = extractProse(leftSafe);
+	const r = extractProse(rightSafe);
 	if (l.length > BLOCK_LIMIT || r.length > BLOCK_LIMIT) return { rows: [], error: SIZE_MESSAGE };
 	return { rows: pairInOrder(l, r).map(([a, b]) => ({ left: a === null ? null : l[a]!, right: b === null ? null : r[b]! })), error: null };
 }
@@ -99,5 +111,6 @@ export function restorePair(left: Paragraph[], right: Paragraph[], saved: PairSn
 	if (!pro || !saved) return fallback;
 	if (saved.stamp !== contentStamp(left, right)) return { ...fallback, message: 'The prose changed. The saved map and row were not used. Review and save a new map.' };
 	const map = validAlignment(saved.map, left.length, right.length) ? saved.map : fallback.map;
-	return { map, row: Math.min(saved.row, Math.max(0, map.length - 1)), message: '' };
+	const safeRow = Number.isInteger(saved.row) && saved.row >= 0 ? saved.row : 0;
+	return { map, row: Math.min(safeRow, Math.max(0, map.length - 1)), message: '' };
 }

@@ -35,7 +35,11 @@ export default class ParallelParagraphReaderPlugin extends Plugin {
 			this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000));
 		});
 	}
-	onunload(): void { resetPro(); }
+	onunload(): void {
+		this.views.clear();
+		this.pro = null;
+		resetPro();
+	}
 	chooseNotes(): NotePicker {
 		const picker = new NotePicker(this, 'Choose the left note', (left) => {
 			new NotePicker(this, 'Choose the right note', (right) => { void this.openPair(left.path, right.path); }).open();

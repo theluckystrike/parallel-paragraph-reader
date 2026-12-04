@@ -25,4 +25,16 @@ describe('plugin and Pro', () => {
   unsubscribe();active=false;callback();expect(listener).toHaveBeenCalledOnce();
   resetPro();expect(off).toHaveBeenCalledOnce();expect(isPro()).toBe(false);
  });
+ it('onunload clears tracked views and resets pro state', () => {
+  const app=App.createConfigured__({files:{'a.md':'A'}});
+  const plugin=new Plugin(app as never,manifest as never);
+  plugin.views.add({} as never);
+  plugin.pro={isPro:()=>true,onChange:()=>()=>{}} as never;
+  bindPro(plugin.pro as never);
+  expect(isPro()).toBe(true);
+  plugin.onunload();
+  expect(plugin.views.size).toBe(0);
+  expect(plugin.pro).toBeNull();
+  expect(isPro()).toBe(false);
+ });
 });

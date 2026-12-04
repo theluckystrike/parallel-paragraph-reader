@@ -1,7 +1,7 @@
 import { ItemView, MarkdownView, Modal, Notice, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
 import type ParallelParagraphReaderPlugin from './main';
 import { isPro, proNotice } from './pro';
-import { alignmentText, buildReading, contentStamp, layoutForWidth, pairInOrder, pairKey, parseAlignment, restorePair, validAlignment, type Alignment, type Paragraph, type ReadingRow } from './reader';
+import { alignmentText, buildReading, contentStamp, layoutForWidth, normalizeVaultPath, pairInOrder, pairKey, parseAlignment, restorePair, validAlignment, type Alignment, type Paragraph, type ReadingRow } from './reader';
 
 export const VIEW_ID = 'parallel-paragraph-reader';
 
@@ -54,8 +54,8 @@ export class ReaderView extends ItemView {
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
 		if (state && typeof state === 'object') {
 			const s = state as { left?: unknown; right?: unknown };
-			this.left = typeof s.left === 'string' ? s.left : '';
-			this.right = typeof s.right === 'string' ? s.right : '';
+			this.left = normalizeVaultPath(s.left);
+			this.right = normalizeVaultPath(s.right);
 		}
 		await this.reload();
 		await super.setState(state, result);
@@ -64,8 +64,9 @@ export class ReaderView extends ItemView {
 		this.reader.views.add(this);
 		this.closed = false;
 		this.contentEl.addClass('ppr');
-		this.observer = new ResizeObserver(() => this.resize());
-		this.observer.observe(this.contentEl);
+		this.observer?.disconnect();
+		this.observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.resize()) : null;
+		this.observer?.observe(this.contentEl);
 		await this.reload();
 	}
 	async onClose(): Promise<void> {
@@ -154,7 +155,8 @@ export class ReaderView extends ItemView {
 			await leaf.openFile(file, { active: true, state: { mode: 'source' } });
 			if (leaf.view instanceof MarkdownView) {
 				const editor = leaf.view.editor;
-				const position = { line: Math.min(block.line, Math.max(0, editor.lineCount() - 1)), ch: 0 };
+				const safeLine = Number.isInteger(block.line) && block.line >= 0 ? block.line : 0;
+				const position = { line: Math.min(safeLine, Math.max(0, editor.lineCount() - 1)), ch: 0 };
 				editor.setCursor(position); editor.scrollIntoView({ from: position, to: position }, true);
 			}
 		} catch (error) { new Notice(`Could not open the source: ${error instanceof Error ? error.message : String(error)}`); }

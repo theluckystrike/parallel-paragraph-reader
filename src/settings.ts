@@ -11,8 +11,9 @@ export const DEFAULT_SETTINGS: ReaderSettings = { pairs: {} };
 
 export function normalizeSettings(value: unknown): ReaderSettings {
 	const pairs: Record<string, SavedPair> = {};
-	if (!value || typeof value !== 'object' || !('pairs' in value) || !value.pairs || typeof value.pairs !== 'object') return { pairs };
+	if (!value || typeof value !== 'object' || !('pairs' in value) || !value.pairs || typeof value.pairs !== 'object' || Array.isArray(value.pairs)) return { pairs };
 	for (const [key, raw] of Object.entries(value.pairs).slice(-50)) {
+		if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
 		if (!raw || typeof raw !== 'object') continue;
 		const v = raw as Partial<SavedPair>;
 		if (typeof v.stamp !== 'string' || v.stamp.length > 12_001_000 || !Number.isInteger(v.row) || v.row! < 0 || v.row! >= 200) continue;
